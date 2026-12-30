@@ -1,0 +1,240 @@
+<!doctype html>
+<html>
+  <head>
+    <title>Beaver and the Atmosphere, Part II</title>
+    <meta charset="utf8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="description" content="Beaver: Rewild Your Web" />
+    <meta name="theme-color" content="rgb(20, 20, 20)" />
+    <link rel="icon" href="./logo.png" />
+    <!-- Privacy-friendly analytics by Plausible -->
+    <script async src="./stats/index.js"></script>
+    <script>
+      ((window.plausible =
+        window.plausible ||
+        function () {
+          (plausible.q = plausible.q || []).push(arguments);
+        }),
+        (plausible.init =
+          plausible.init ||
+          function (i) {
+            plausible.o = i || {};
+          }));
+      plausible.init();
+    </script>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <a href="index.html" class="no-underline">
+      <h1>
+        <img src="logo.png" class="beaver-logo" alt="Beaver logo" />Teaching the
+        Web new Tricks
+      </h1>
+    </a>
+
+    <h2>ATProto in Beaver, part II</h2>
+
+    <p>
+      Since the initial support for the
+      <a href="atproto.html">at:// protocol</a> handler and
+      <a href="webtiles.html">Web Tiles</a> were implemented in Beaver, we added
+      a lot of new Atmosphere related functionnalities. So let's do a recap and
+      discuss what the new developments in the Atmosphere mean for Beaver.
+    </p>
+
+    <h2>Your feed as a discovery engine</h2>
+    <p>
+      It all started with
+      <a href="https://mu.social/profile/me.webbeef.org/post/3montom6ivc24"
+        >an idea</a
+      >
+      from
+      <a href="https://mu.social/profile/wesleyfinck.org">Wesley Finck</a> to
+      leverage the content of your PDS and PDSes of people you follow as a
+      source of interesting links.
+    </p>
+    <p>
+      To support that in Beaver, we let you
+      <a href="https://mu.social/profile/me.webbeef.org/post/3moxlgj6g2k2p"
+        >log in with your PDS credentials</a
+      >
+      and synchronize your records and those of people you follow locally. We
+      download blobs only when needed to reduce bandwidth and storage needs.
+    </p>
+    <p>
+      The records are stored in SQLite, and a full text search index is built by
+      extracting data from their JSON values. URLs are also extracted and
+      indexed. This let us do interesting queries:
+    </p>
+
+    <ul>
+      <li>
+        Find any ATProto record in Beaver's search results (what we call a
+        "search provider").
+      </li>
+      <li>
+        When navigating to a page, surface if it has been metionned by people in
+        your social graph.
+      </li>
+    </ul>
+
+    <h2>A local, offline capable App View</h2>
+    <p>
+      Since all your records are available locally, we built our own ATProto
+      feed reader. At a high level, you can think of it as an alternative to the
+      <a href="https://bsky.app">https://bsky.app</a> or
+      <a href="https://mu.social">https://mu.social</a> web apps. There are some
+      differences though: since we don't have a "whole world" view of the
+      Atmosphere, we are not aware of like and reposts counts, and of mentions
+      by people that you are not already connected with. It should be possible
+      to implement these features by querying a service like
+      <a href="https://www.microcosm.blue/">Microcosm</a>.
+    </p>
+    <p>
+      A benefit of not being beholden to an external App View is that we can
+      choose to display all records that are created by your contacts: this is a
+      great way to discover new Atmosphere services and applications, and we
+      have seen many being built in 2026! We have "smart" viewers for
+      <a
+        href="https://tangled.org/me.webbeef.org/beaver/blob/main/ui/atproto/feed.js#L38"
+        >a set of lexicons</a
+      >, falling back to the bare JSON documents for the unknown ones.
+    </p>
+    <p>
+      Of course you can like and create posts from this app. It is using the
+      at:// protocol handler to publish records with the appropriate lexicon.
+    </p>
+
+    <h2>Spaces...</h2>
+    <p>
+      I am a bit worried about the trajectory of some App Views. They are
+      aggregating more and more features, and it's hard to not see them becoming
+      silos like a Facebook. Why silos? Because it's difficult to know if there
+      is off protocol data managed by these apps. Anytime that happens, this
+      makes the promise of credible exit moot. The main argument was that some
+      of the data required for these apps to run can't be stored in a PDS
+      because it should not be public.
+    </p>
+    <p>
+      Instead of promoting a model of local execution and private storage like
+      we have in Beaver, the answer from the Atmosphere community has been to
+      create the notion of "Spaces". With Spaces, some data is managed by your
+      PDS but not broadcasted to the firehose. Only the apps you authorize can
+      access these spaces. I consider that whole concept a mistake that will
+      hurt the Atmosphere down the road. I gave
+      <a
+        href="https://discourse.atmosphere.community/t/permissioned-data-proposal-discussion/946/16"
+        >my feedback</a
+      >
+      on spaces already. I really liked that PDSes were just "dumb" storage,
+      with public data only. That made hosting a PDS very low risk, but spaces
+      are turning PDSes into much more complex services. And while complicated,
+      there is no end to end encrpytion of data stored in spaces so people that
+      care about not leaking to the PDS are already starting to roll their own
+      crypto protocols. That will go as well as you can imagine.
+    </p>
+
+    <p>
+      The nature of what is stored in spaces obviously make PDSes a much more
+      interesting targets for attackers. That will make it harder for small
+      organizations to maintain PDS infrastructure: in short, this is
+      replicating the cardinal sin of the web silos, where only the largest orgs
+      can afford to run securely.
+    </p>
+
+    <h2>Web Tiles</h2>
+    <p>
+      Since our introduction of Web Tiles with a tile:// protocol handler, many
+      things happened around them, both in Beaver and in the Atmosphere more
+      generally. On our side we:
+    </p>
+
+    <ul>
+      <li>
+        Added tiles discovery to our command palette using the search api from
+        <a href="https://appmosphe.re/">appmosphe.re</a>
+      </li>
+      <li>
+        Added tiles discovery to our feed reader, by surfacing 2 lexicons:
+        <code>ing.dasl.masl</code> and <code>ing.dasl.install</code>
+      </li>
+    </ul>
+
+    <p>
+      On the community side, <a href="https://mu.social">mu.social</a> announced
+      support for "inline" tiles. Of course the UX of having a live tile while
+      you scroll does not make much sense, so they added support to install
+      tiles to your PDS: this is what we detect with the
+      <code>ing.dasl.install</code> records. You can then come back to any of
+      your tiles to use them.
+    </p>
+    <p>
+      This triggers a lot of interest and activity around tiles! I think many
+      people are excited by tiles as a way to distribute content, and it's great
+      to bring back an easy and safe way to publish on the web (no surprise
+      coming from Robin, he loves to write 😀).
+    </p>
+    <p>
+      What I'm more worried about is that the strong sanboxing is met with
+      little enthusiasm. Running tiles in a
+      <span class="strike">crippled</span>regular web browser requires a few
+      tricks to load and run them securely: this is implemented in code that the
+      host page runs, ultimately loading the tile in an iframe. As you can
+      guess, this means there is a way to peek through the sandbox under some
+      conditions, and create a way to expose some functionnalities from the host
+      to the tile.
+    </p>
+    <p>
+      These functionnalities are called
+      <a href="https://dasl.ing/tiles-protocols.html">Tiles Protocols</a>. I
+      think this is a dangerous idea that should not be pursued as it is now.
+      Each host runtime is responsible for supporting tile protocols (we support
+      none in Beaver), and I think that will have negative consequences such as:
+    </p>
+
+    <ul>
+      <li>
+        Hard to reason about security and privacy consequences created by the
+        combination of seemingly unrelated protocols.
+      </li>
+      <li>
+        Compatiblity issues between tiles that require some protocols and
+        runtimes they can actually run in. Mitigations may exist like describing
+        required protocols in the manifest or runtime feature detection, but
+        that won't reduce much the risk of fragmentation for the tile ecosystem.
+        I don't think a "Best View in XYZ" would be a win.
+      </li>
+      <li>
+        Overall increase of complexity, while the simplicity and composability
+        are important qualities of tiles. That looks a bit like an issue in the
+        ATProto community in general.
+      </li>
+    </ul>
+
+    <p>
+      For instance, there is a work in progress definition of a tile protocol to
+      access ATProto records. Well... supporting a native at:// protocol handler
+      gives you that in a much more elegant fashion!
+    </p>
+
+    <h2>What's next in Beaver?</h2>
+    <p>
+      We want to leverage tiles a lot more in Beaver, and here are a few things
+      we will work on when time permits:
+    </p>
+    <ul>
+      <li>Registering tiles as <a href="webtasks.html">Web Tasks</a>.</li>
+      <li>
+        Implement some default apps as tiles and figure out how to preload and
+        update them (eg. our music player).
+      </li>
+      <li>Support tiles shipped from anywhere as CAR files.</li>
+      <li>
+        Implement a full tile creation, forking and publishing solution (could
+        be a tile itself!).
+      </li>
+    </ul>
+
+    <p class="time">Updated Dec 30 2026</p>
+  </body>
+</html>

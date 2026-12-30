@@ -113,3 +113,7 @@ pre {
   background-color: gray;
   color: #111;
 }
+
+.strike {
+  text-decoration: line-through;
+}
